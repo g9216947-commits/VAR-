@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>VAR | عالم كرة القدم</title>
+<style>
+:root{--gold:#d9ad45;--bg:#090909;--panel:#171717;--muted:#a8a8a8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Tahoma,Arial,sans-serif}
+header{padding:22px 18px;background:linear-gradient(120deg,#171717,#090909);border-bottom:1px solid #393024;position:sticky;top:0}
+.brand{font-size:28px;font-weight:900;color:var(--gold);letter-spacing:2px}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:#101010;position:sticky;top:82px}
+nav button,.action{border:1px solid #5e4a22;background:#1b1b1b;color:#f5d98d;border-radius:10px;padding:10px 14px;font-weight:bold;white-space:nowrap}
+main{padding:16px;max-width:850px;margin:auto}.hero{padding:20px;border:1px solid #59451e;border-radius:18px;background:linear-gradient(135deg,#242015,#111);margin-bottom:16px}
+h1{font-size:22px;margin:0 0 8px}.gold{color:var(--gold)}.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid #303030;border-radius:16px;padding:16px;margin:12px 0}
+.match{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #333}
+.match:last-child{border:0}.team{flex:1;text-align:center;font-weight:bold}.score{color:var(--gold);font-size:20px;font-weight:bold;min-width:55px;text-align:center}
+.small{font-size:12px;color:var(--muted)}button{cursor:pointer}
+#status{padding:10px;border-radius:10px;background:#242424;color:#f5d98d;margin:10px 0}
+@media(max-width:480px){.match{gap:5px}.team{font-size:13px}.score{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="brand">VAR ⚽</div><div class="sub">منصة متابعة كرة القدم — إصدار تجريبي</div></header>
+<nav>
+<button onclick="loadMatches('today')">مباريات اليوم</button>
+<button onclick="loadMatches('tomorrow')">مباريات الغد</button>
+<button onclick="loadMatches('live')">مباشر</button>
+<button onclick="showNews()">الأخبار</button>
+</nav>
+<main>
+<section class="hero"><h1>كل الكرة في مكان واحد</h1><p class="muted">تابع المباريات والنتائج من واجهة واحدة.</p><span class="gold">VAR • FOOTBALL CENTER</span></section>
+<section class="panel">
+<h2 class="gold">المباريات والنتائج</h2>
+<div id="status">اضغط «مباريات اليوم» لجلب البيانات. يلزم إعداد مفتاح API على الخادم لتظهر البيانات الحقيقية.</div>
+<div id="matches"><p class="muted">لا توجد بيانات محمّلة بعد.</p></div>
+</section>
+<section class="panel" id="news"><h2 class="gold">الأخبار</h2><p class="muted">قسم الأخبار سيتم ربطه بمصدر أخبار موثوق في مرحلة لاحقة.</p></section>
+<section class="panel"><h2 class="gold">معلومات الربط</h2><p class="muted">هذا المشروع واجهة أولية وخادم وسيط. لا يحتوي على مفتاح API. يجب وضع المفتاح كمتغير بيئة سري على الاستضافة، وليس في ملفات الواجهة.</p><p><a class="gold" href="/api/health">فحص إعداد الخادم</a></p></section>
+</main>
+<script>
+const statusBox=document.getElementById('status'),matches=document.getElementById('matches');
+async function loadMatches(type){
+ statusBox.textContent='جارٍ تحميل البيانات...'; matches.innerHTML='';
+ try{
+  const r=await fetch('/api/fixtures?type='+type); const d=await r.json();
+  if(!r.ok) throw new Error(d.hint||d.error||'تعذر تحميل المباريات');
+  const list=d.response||[];
+  if(!list.length){statusBox.textContent='لا توجد مباريات في هذه القائمة حاليًا.';return}
+  statusBox.textContent='تم تحميل '+list.length+' مباراة من المصدر.';
+  matches.innerHTML=list.map(x=>{
+   const h=x.teams?.home?.name||'الفريق الأول',a=x.teams?.away?.name||'الفريق الثاني';
+   const hs=x.goals?.home,as=x.goals?.away,league=x.league?.name||'';
+   return `<div class="match"><div class="team">${h}</div><div><div class="score">${hs??'-'} : ${as??'-'}</div><div class="small">${league}</div></div><div class="team">${a}</div></div>`;
+  }).join('');
+ }catch(e){statusBox.textContent=e.message;matches.innerHTML='<p class="muted">تأكد من إعداد المفتاح على الخادم ثم حاول مرة أخرى.</p>'}
+}
+function showNews(){document.getElementById('news').scrollIntoView({behavior:'smooth'})}
+</script>
+</body></html>
