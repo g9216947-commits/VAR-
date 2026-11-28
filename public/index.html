@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAR | عالم كرة القدم</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+header{padding:22px;background:#151515;border-bottom:2px solid #d5a52a}
+.logo{font-size:32px;font-weight:bold;color:#e4b638}
+.logo span{color:white}
+header p{color:#aaa;margin-bottom:0}
+nav{display:flex;gap:8px;padding:12px;overflow:auto;background:#111}
+nav button{background:#222;color:white;border:1px solid #555;padding:12px 17px;border-radius:9px;white-space:nowrap}
+nav button.active{background:#d5a52a;color:#111}
+main{padding:16px;max-width:850px;margin:auto}
+h2{color:#e4b638}
+.panel{background:#171717;border:1px solid #333;border-radius:12px;padding:15px;margin:12px 0}
+.match{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:#aaa}
+.gold{color:#e4b638}
+button{cursor:pointer}
+.notice{color:#aaa;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VAR <span>⚽</span></div>
+ <p>كل أخبار ومباريات كرة القدم في مكان واحد</p>
+</header>
+<nav>
+ <button class="active" onclick="show('today',this)">مباريات اليوم</button>
+ <button onclick="show('tomorrow',this)">الغد</button>
+ <button onclick="show('live',this)">مباشر 🔴</button>
+ <button onclick="show('news',this)">الأخبار</button>
+</nav>
+<main>
+ <h2 id="heading">مباريات اليوم</h2>
+ <div id="content" class="notice">جاري تحميل المباريات...</div>
+</main>
+<script>
+const content=document.getElementById('content');
+const heading=document.getElementById('heading');
+
+async function show(type,button){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ if(button)button.classList.add('active');
+
+ if(type==='news'){
+  heading.textContent='أخبار كرة القدم';
+  content.innerHTML='<div class="panel">سيتم ربط الأخبار بمصدر رياضي في تحديث قادم.</div>';
+  return;
+ }
+
+ heading.textContent=type==='live'?'المباريات المباشرة':type==='tomorrow'?'مباريات الغد':'مباريات اليوم';
+ content.innerHTML='<div class="notice">جاري تحميل البيانات...</div>';
+
+ try{
+  const response=await fetch('/api/fixtures?type='+type);
+  if(!response.ok)throw new Error('API error');
+  const data=await response.json();
+  const matches=Array.isArray(data)?data:(data.response||data.fixtures||[]);
+  if(!matches.length){
+   content.innerHTML='<div class="panel">لا توجد مباريات متاحة حالياً، أو أن مصدر البيانات لم يتم إعداده بعد.</div>';
+   return;
+  }
+  content.innerHTML=matches.map(m=>{
+   const home=m.teams?.home?.name||m.homeTeam||'الفريق الأول';
+   const away=m.teams?.away?.name||m.awayTeam||'الفريق الثاني';
+   const score=m.goals?`${m.goals.home??0} - ${m.goals.away??0}`:'VS';
+   const league=m.league?.name||m.league||'مباراة';
+   return `<div class="panel">
+    <div class="muted">${league}</div>
+    <div class="match">
+     <strong>${home}</strong>
+     <strong class="gold">${score}</strong>
+     <strong>${away}</strong>
+    </div>
+   </div>`;
+  }).join('');
+ }catch(e){
+  content.innerHTML='<div class="panel">تعذر تحميل المباريات. تأكد من إعداد الخادم ومفتاح API.</div>';
+ }
+}
+show('today',document.querySelector('nav button'));
+</script>
+</body>
+  </html>
+   
